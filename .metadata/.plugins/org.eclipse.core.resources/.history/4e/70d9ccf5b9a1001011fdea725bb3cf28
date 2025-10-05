@@ -1,0 +1,207 @@
+#include "xil_printf.h"
+#include "xil_types.h"
+#include "xil_io.h"
+#include "xil_exception.h"
+#include "xparameters.h"
+#include "xspips.h"
+#include "xgpiops.h"
+#include <string.h>
+#include <stdint.h>
+
+#include "./ti/control/mmwavelink/mmwavelink.h"
+
+// ========== 全局实例 ==========
+XSpiPs SpiInstance;
+XGpioPs GpioInstance;
+
+// AWR2243 回调上下文
+rlClientCbs_t clientCtx = {0};
+
+// ========== SPI 回调 ==========
+int32_t Host_spiOpen(uint8_t deviceIndex, void **handle)
+{
+    *handle = &SpiInstance;
+    return 0;
+}
+
+int32_t Host_spiClose(void *handle)
+{
+    return 0;
+}
+
+int32_t Host_spiWrite(void *handle, uint8_t *buf, uint16_t len)
+{
+    XSpiPs *Spi = (XSpiPs *)handle;
+
+    if (len & 0x1) {
+        xil_printf("ERR: SPI Write not 16-bit aligned (%d)\r\n", len);
+        return -1;
+    }
+
+    for (uint16_t i=0; i<len; i+=2) {
+        uint8_t tx[2] = { buf[i], buf[i+1] };
+        uint8_t rx[2] = {0};
+
+        int status = XSpiPs_PolledTransfer(Spi, tx, rx, 2);
+        if (status != XST_SUCCESS) return -1;
+
+        if (i == 0) {
+            xil_printf("SPI Write first8: %02X %02X %02X %02X %02X %02X %02X %02X\r\n",
+                       buf[0], buf[1], buf[2], buf[3], buf[4], buf[5], buf[6], buf[7]);
+        }
+    }
+    return len;
+}
+
+int32_t Host_spiRead(void *handle, uint8_t *buf, uint16_t len)
+{
+    XSpiPs *Spi = (XSpiPs *)handle;
+
+    if (len & 0x1) {
+        xil_printf("ERR: SPI Read not 16-bit aligned (%d)\r\n", len);
+        return -1;
+    }
+
+    for (uint16_t i=0; i<len; i+=2) {
+        uint8_t tx[2] = {0, 0};
+        uint8_t rx[2] = {0};
+
+        int status = XSpiPs_PolledTransfer(Spi, tx, rx, 2);
+        if (status != XST_SUCCESS) return -1;
+
+        buf[i]   = rx[0];
+        buf[i+1] = rx[1];
+
+        if (i == 0) {
+            xil_printf("SPI Read first8: %02X %02X %02X %02X %02X %02X %02X %02X\r\n",
+                       rx[0], rx[1], rx[2], rx[3], rx[4], rx[5], rx[6], rx[7]);
+        }
+    }
+    return len;
+}
+
+// ========== GPIO & IRQ 回调 ==========
+void Host_enableDevice(rlComIfHdl_t fd) { /* 拉高 nRESET */ }
+void Host_disableDevice(rlComIfHdl_t fd) { /* 拉低 nRESET */ }
+
+void Host_spiIRQMask(rlComIfHdl_t fd) { /* 屏蔽GPIO中断 */ }
+void Host_spiIRQUnMask(rlComIfHdl_t fd) { /* 使能GPIO中断 */ }
+
+int32_t Host_registerInterruptHandler(uint8_t deviceIndex,
+                                      RL_P_EVENT_HANDLER pHandler,
+                                      void* pValue)
+{
+    // 这里只是保存回调，实际要绑定到 GPIO ISR
+    xil_printf("Register IRQ handler idx=%d handler=%p\r\n", deviceIndex, pHandler);
+    return 0;
+}
+
+int32_t Host_deviceWaitIrqStatus(rlComIfHdl_t fd, rlUInt8_t level)
+{
+    // 裸机简单等待
+    return 0;
+}
+
+// ========== OS/Timer Stub ==========
+int32_t Host_osiLockObjCreate(void **mutexHandle) { return 0; }
+int32_t Host_osiLockObjLock(void *mutexHandle, uint32_t timeout) { return 0; }
+int32_t Host_osiLockObjUnlock(void *mutexHandle) { return 0; }
+int32_t Host_osiLockObjDelete(void *mutexHandle) { return 0; }
+
+int32_t Host_osiSyncObjCreate(void **semHandle, uint32_t count) { return 0; }
+int32_t Host_osiSyncObjWait(void *semHandle, uint32_t timeout) { return 0; }
+int32_t Host_osiSyncObjSignal(void *semHandle) { return 0; }
+int32_t Host_osiSyncObjDelete(void *semHandle) { return 0; }
+
+int32_t Host_osiSpawn(void (*pEntry)(void*), void* pValue, uint32_t flags)
+{ return 0; }
+
+void Host_osiSleep(uint32_t delay)
+{
+    // 简单 busy loop
+    for (volatile uint32_t i=0; i<delay*1000; i++);
+}
+
+// ========== Debug 回调 ==========
+void Host_dbgPrint(rlUInt32_t dbgLevel, rlUInt8_t *dbuf, rlUInt32_t len)
+{
+    xil_printf("[DFP-DBG] %s\r\n", dbuf);
+}
+
+// ========== Async Event Handler ==========
+void Host_asyncEventHandler(uint16_t msgId, uint16_t sbId, uint16_t sbLen, uint8_t* payload)
+{
+    xil_printf("AsyncEvent: msgId=0x%X sbId=0x%X len=%d\r\n", msgId, sbId, sbLen);
+}
+
+// ========== Main ==========
+int main()
+{
+    xil_printf("==== AWR2243 Init Test ====\r\n");
+
+    // 1. 注册回调
+    memset(&clientCtx, 0, sizeof(clientCtx));
+
+    clientCtx.comIfCb.rlComIfOpen  = Host_spiOpen;
+    clientCtx.comIfCb.rlComIfClose = Host_spiClose;
+    clientCtx.comIfCb.rlComIfRead  = Host_spiRead;
+    clientCtx.comIfCb.rlComIfWrite = Host_spiWrite;
+
+    clientCtx.devCtrlCb.rlDeviceEnable  = Host_enableDevice;
+    clientCtx.devCtrlCb.rlDeviceDisable = Host_disableDevice;
+    clientCtx.devCtrlCb.rlDeviceMaskHostIrq = Host_spiIRQMask;
+    clientCtx.devCtrlCb.rlDeviceUnMaskHostIrq = Host_spiIRQUnMask;
+    clientCtx.devCtrlCb.rlRegisterInterruptHandler = Host_registerInterruptHandler;
+    clientCtx.devCtrlCb.rlDeviceWaitIrqStatus = Host_deviceWaitIrqStatus;
+
+    clientCtx.osiCb.mutex.rlOsiMutexCreate = Host_osiLockObjCreate;
+    clientCtx.osiCb.mutex.rlOsiMutexLock   = Host_osiLockObjLock;
+    clientCtx.osiCb.mutex.rlOsiMutexUnLock = Host_osiLockObjUnlock;
+    clientCtx.osiCb.mutex.rlOsiMutexDelete = Host_osiLockObjDelete;
+
+    clientCtx.osiCb.sem.rlOsiSemCreate = Host_osiSyncObjCreate;
+    clientCtx.osiCb.sem.rlOsiSemWait   = Host_osiSyncObjWait;
+    clientCtx.osiCb.sem.rlOsiSemSignal = Host_osiSyncObjSignal;
+    clientCtx.osiCb.sem.rlOsiSemDelete = Host_osiSyncObjDelete;
+
+    clientCtx.osiCb.queue.rlOsiSpawn = Host_osiSpawn;
+    clientCtx.timerCb.rlDelay        = Host_osiSleep;
+
+    clientCtx.eventCb.rlAsyncEvent = Host_asyncEventHandler;
+
+    clientCtx.dbgCb.rlPrint   = Host_dbgPrint;
+    clientCtx.dbgCb.dbgLevel  = RL_DBG_LEVEL_VERBOSE;
+
+    clientCtx.crcType = RL_CRC_TYPE_32BIT;
+
+    clientCtx.platform = RL_PLATFORM_HOST;
+    clientCtx.arDevType = RL_AR_DEVICETYPE_22XX;
+
+    // 2. 上电
+    rlReturnVal_t ret;
+    rlUInt32_t deviceMap = RL_DEVICE_MAP_CASCADED_1;
+    ret = rlDevicePowerOn(deviceMap, clientCtx);
+    xil_printf("rlDevicePowerOn ret=%d\r\n", ret);
+
+    // 3. 配置 RF / CRC
+    rlRfDevCfg_t rfDevCfg;
+    memset(&rfDevCfg, 0, sizeof(rfDevCfg));
+    rfDevCfg.aeDirection = 0x05; // 异步事件发往 Host
+    rfDevCfg.aeCrcConfig = RL_CRC_TYPE_32BIT;
+
+    ret = rlRfSetDeviceCfg(deviceMap, &rfDevCfg);
+    xil_printf("rlRfSetDeviceCfg ret=%d\r\n", ret);
+
+    rlDevMiscCfg_t devMiscCfg;
+    memset(&devMiscCfg, 0, sizeof(devMiscCfg));
+    devMiscCfg.aeCrcConfig = RL_CRC_TYPE_32BIT;
+
+    ret = rlDeviceSetMiscConfig(deviceMap, &devMiscCfg);
+    xil_printf("rlDeviceSetMiscConfig ret=%d\r\n", ret);
+
+    xil_printf("==== Init Done ====\r\n");
+
+    while (1);
+
+    return 0;
+}

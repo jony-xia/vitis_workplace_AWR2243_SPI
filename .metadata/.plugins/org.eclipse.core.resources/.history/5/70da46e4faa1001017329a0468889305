@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="ASCII"?>
+<sdkproject:SdkProject xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:sdkproject="http://www.xilinx.com/sdkproject" name="APP_AWR_spi" location="C:/Users/Jonyxia/Desktop/project_AWR_SPI/vitis_workplace/APP_AWR_spi" platform="C:/Users/Jonyxia/Desktop/project_AWR_SPI/vitis_workplace/HW_AWR_SPI/export/HW_AWR_SPI/HW_AWR_SPI.xpfm" platformUID="xilinx:::0.0(custom)" systemProject="APP_AWR_spi_system" sysConfig="HW_AWR_SPI" runtime="C/C++" cpu="standalone_domain" cpuInstance="ps7_cortexa9_0" os="standalone" mssSignature="f937ca38d15bd9f25fd934aaeadad818">
+  <configuration name="Debug" id="xilinx.gnu.armv7.exe.debug.516247578">
+    <configBuildOptions xsi:type="sdkproject:SdkOptions"/>
+    <lastBuildOptions xsi:type="sdkproject:SdkOptions"/>
+  </configuration>
+  <configuration name="Release" id="xilinx.gnu.armv7.exe.release.803061531" dirty="true">
+    <configBuildOptions xsi:type="sdkproject:SdkOptions"/>
+  </configuration>
+  <template appTemplateName="hello_world"/>
+</sdkproject:SdkProject>
