@@ -40,11 +40,13 @@ rlComIfHdl_t Host_spiOpen(rlUInt8_t deviceIndex, rlUInt32_t flags)
         if (!Config) return NULL;
         status = XSpiPs_CfgInitialize(&Spi0, Config, Config->BaseAddress);
         handle = &Spi0;
+        printf("AWR2243 Host_spiOpen_0 done!\n");
     } else if (deviceIndex == 1) {
         Config = XSpiPs_LookupConfig(SPI1_DEVICE_ID);
         if (!Config) return NULL;
         status = XSpiPs_CfgInitialize(&Spi1, Config, Config->BaseAddress);
         handle = &Spi1;
+        printf("AWR2243 Host_spiOpen_1 done!\n");
     } else {
         return NULL;
     }
@@ -56,7 +58,7 @@ rlComIfHdl_t Host_spiOpen(rlUInt8_t deviceIndex, rlUInt32_t flags)
     XSpiPs_SetClkPrescaler(handle, XSPIPS_CLK_PRESCALE_64); // 可根据速率需求调整
     XSpiPs_SetSlaveSelect(handle, 0);
 
-    printf("AWR2243 Host_spiOpen done!\n");
+
 
     return (rlComIfHdl_t)handle;
 }
@@ -191,7 +193,7 @@ int32_t Host_enableDevice(uint8_t deviceIndex)
     XGpioPs_SetOutputEnablePin(&Gpio, pin, 1);
     XGpioPs_WritePin(&Gpio, pin, 1); // 拉高nRESET
 
-    printf("AWR2243 Host_enableDevice done!\n");
+    printf("AWR2243 Host_enableDevice %d done!\n",pin);
     return 0;
 }
 
@@ -203,7 +205,7 @@ int32_t Host_disableDevice(uint8_t deviceIndex)
     XGpioPs_SetOutputEnablePin(&Gpio, pin, 1);
     XGpioPs_WritePin(&Gpio, pin, 0); // 拉低nRESET
 
-    printf("AWR2243 Host_disableDevice done!\n");
+    printf("AWR2243 Host_disableDevice %d done!\n",pin);
     return 0;
 }
 

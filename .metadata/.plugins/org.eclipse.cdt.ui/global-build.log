@@ -1,9 +1,66 @@
 Nothing to build in platform 'HW_AWR_SPI'
 
-22:52:28 **** Incremental Build of configuration Debug for project APP_AWR_spi ****
+23:59:49 **** Incremental Build of configuration Debug for project APP_AWR_spi ****
 make all 
 make --no-print-directory pre-build
 a9-linaro-pre-build-step
 ' '
 make --no-print-directory main-build
-make[1]: Nothing to be done for 'main-build'.
+'Building file: ../src/host.c'
+'Invoking: ARM v7 gcc compiler'
+arm-none-eabi-gcc -Wall -O0 -g3 -IC:/Users/Jonyxia/Desktop/project_AWR_SPI/vitis_workplace/HW_AWR_SPI/export/HW_AWR_SPI/sw/HW_AWR_SPI/standalone_domain/bspinclude/include -I"C:\Users\Jonyxia\Desktop\project_AWR_SPI\vitis_workplace_AWR2243_SPI\APP_AWR_spi\src" -c -fmessage-length=0 -MT"src/host.o" -mcpu=cortex-a9 -mfpu=vfpv3 -mfloat-abi=hard -MMD -MP -MF"src/host.d" -MT"src/host.o" -o "src/host.o" "../src/host.c"
+../src/host.c: In function 'Host_enableDevice':
+../src/host.c:196:40: warning: format '%d' expects argument of type 'int', but argument 2 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+  196 |     printf("AWR2243 Host_enableDevice %d done!\n",pin);
+      |                                       ~^          ~~~
+      |                                        |          |
+      |                                        int        uint32_t {aka long unsigned int}
+      |                                       %ld
+../src/host.c: In function 'Host_disableDevice':
+../src/host.c:208:41: warning: format '%d' expects argument of type 'int', but argument 2 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+  208 |     printf("AWR2243 Host_disableDevice %d done!\n",pin);
+      |                                        ~^          ~~~
+      |                                         |          |
+      |                                         int        uint32_t {aka long unsigned int}
+      |                                        %ld
+../src/host.c: In function 'Host_osiSleep':
+../src/host.c:227:5: warning: implicit declaration of function 'usleep' [-Wimplicit-function-declaration]
+  227 |     usleep(delayInMs * 1000);   // ×ª»»³ÉÎ¢Ãë
+      |     ^~~~~~
+../src/host.c: In function 'Host_registerInterruptHandler':
+../src/host.c:249:48: warning: passing argument 3 of 'XGpioPs_SetCallbackHandler' from incompatible pointer type [-Wincompatible-pointer-types]
+  249 |         XGpioPs_SetCallbackHandler(&Gpio,&Gpio,pHandler);
+      |                                                ^~~~~~~~
+      |                                                |
+      |                                                RL_P_EVENT_HANDLER {aka void (*)(unsigned char,  void *)}
+In file included from ../src/host.c:6:
+C:/Users/Jonyxia/Desktop/project_AWR_SPI/vitis_workplace/HW_AWR_SPI/export/HW_AWR_SPI/sw/HW_AWR_SPI/standalone_domain/bspinclude/include/xgpiops.h:290:46: note: expected 'XGpioPs_Handler' {aka 'void (*)(void *, long unsigned int,  long unsigned int)'} but argument is of type 'RL_P_EVENT_HANDLER' {aka 'void (*)(unsigned char,  void *)'}
+  290 |                              XGpioPs_Handler FuncPointer);
+      |                              ~~~~~~~~~~~~~~~~^~~~~~~~~~~
+../src/host.c:251:49: warning: left shift count >= width of type [-Wshift-count-overflow]
+  251 |         XGpioPs_IntrEnable(&Gpio, GPIO_BANK, (1 << RESET_PIN_0));
+      |                                                 ^~
+../src/host.c:252:49: warning: left shift count >= width of type [-Wshift-count-overflow]
+  252 |         XGpioPs_IntrEnable(&Gpio, GPIO_BANK, (1 << RESET_PIN_1));
+      |                                                 ^~
+../src/host.c: In function 'Init_INTR':
+../src/host.c:187:1: warning: control reaches end of non-void function [-Wreturn-type]
+  187 | }
+      | ^
+../src/host.c: In function 'Host_registerInterruptHandler':
+../src/host.c:258:1: warning: control reaches end of non-void function [-Wreturn-type]
+  258 | }
+      | ^
+'Finished building: ../src/host.c'
+' '
+'Building target: APP_AWR_spi.elf'
+'Invoking: ARM v7 gcc linker'
+arm-none-eabi-gcc -LC:/Users/Jonyxia/Desktop/project_AWR_SPI/vitis_workplace/HW_AWR_SPI/export/HW_AWR_SPI/sw/HW_AWR_SPI/standalone_domain/bsplib/lib -L"C:\Users\Jonyxia\Desktop\project_AWR_SPI\vitis_workplace_AWR2243_SPI\APP_AWR_spi\src\ti" -mcpu=cortex-a9 -mfpu=vfpv3 -mfloat-abi=hard -Wl,-build-id=none -specs=Xilinx.spec -Wl,-T -Wl,../src/lscript.ld -o "APP_AWR_spi.elf"  ./src/ti/control/mmwavelink/src/rl_controller.o ./src/ti/control/mmwavelink/src/rl_device.o ./src/ti/control/mmwavelink/src/rl_driver.o ./src/ti/control/mmwavelink/src/rl_monitoring.o ./src/ti/control/mmwavelink/src/rl_sensor.o  ./src/crc_compute.o ./src/host.o ./src/main.o ./src/platform.o   -Wl,--start-group,-lxil,-lgcc,-lc,--end-group -Wl,--start-group,-lxil,-lmetal,-lgcc,-lc,--end-group -Wl,--start-group,-lxiltimer,-lxil,-lgcc,-lc,--end-group -lxilflash
+'Finished building target: APP_AWR_spi.elf'
+' '
+'Invoking: ARM v7 Print Size'
+arm-none-eabi-size APP_AWR_spi.elf  |tee "APP_AWR_spi.elf.size"
+   text	   data	    bss	    dec	    hex	filename
+ 171517	   3496	  24040	 199053	  3098d	APP_AWR_spi.elf
+'Finished building: APP_AWR_spi.elf.size'
+' '
